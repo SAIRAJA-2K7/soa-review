@@ -3,19 +3,15 @@ package com.soareview.authservice.service;
 import com.soareview.authservice.entity.AppUser;
 import com.soareview.authservice.repository.PasswordResetCredentialRepository;
 import com.soareview.authservice.repository.UserRepository;
-import jakarta.mail.Session;
-import jakarta.mail.internet.MimeMessage;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.security.crypto.password.PasswordEncoder;
-import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.time.Instant;
-import java.util.Properties;
 import java.util.UUID;
 import java.util.concurrent.Callable;
 import java.util.concurrent.Executors;
@@ -24,10 +20,10 @@ import java.util.regex.Pattern;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.reset;
 import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.when;
 import org.mockito.ArgumentCaptor;
 
 @SpringBootTest
@@ -46,15 +42,13 @@ class PasswordResetServiceIntegrationTest {
     private PasswordEncoder passwordEncoder;
 
     @MockBean
-    private JavaMailSender mailSender;
+    private EmailDeliveryService emailDeliveryService;
 
     private AppUser user;
 
     @BeforeEach
     void setUp() throws Exception {
-        reset(mailSender);
-        when(mailSender.createMimeMessage()).thenReturn(
-                new MimeMessage(Session.getInstance(new Properties())));
+        reset(emailDeliveryService);
         user = new AppUser();
         user.setName("Reset Test User");
         user.setEmail("password-reset-" + UUID.randomUUID() + "@example.invalid");
@@ -67,12 +61,13 @@ class PasswordResetServiceIntegrationTest {
     }
 
     @Test
-    void resetCredentialIsHashedExpiresAndCanOnlyBeConsumedOnce() throws Exception {
+    void resetCredentialIsHashedExpiresAndCanOnlyBeConsumedOnce() {
         assertThat(passwordResetService.requestReset(user.getEmail()))
                 .isEqualTo(PasswordResetService.GENERIC_REQUEST_MESSAGE);
-        ArgumentCaptor<MimeMessage> messageCaptor = ArgumentCaptor.forClass(MimeMessage.class);
-        verify(mailSender).send(messageCaptor.capture());
-        String body = String.valueOf(messageCaptor.getValue().getContent());
+        ArgumentCaptor<String> messageCaptor = ArgumentCaptor.forClass(String.class);
+        verify(emailDeliveryService).sendText(
+                eq(user.getEmail()), eq("TalentSync password reset"), messageCaptor.capture());
+        String body = messageCaptor.getValue();
         String token = extractToken(body);
 
         var credential = credentialRepository.findAll().stream()
@@ -105,18 +100,20 @@ class PasswordResetServiceIntegrationTest {
 
         assertThat(first).isEqualTo(PasswordResetService.GENERIC_REQUEST_MESSAGE);
         assertThat(second).isEqualTo(first);
-        verify(mailSender).send(any(MimeMessage.class));
+        verify(emailDeliveryService).sendText(
+                eq(user.getEmail()), eq("TalentSync password reset"), anyString());
     }
 
     @Test
-    void recruiterAccountCanUseTheSameResetFlow() throws Exception {
+    void recruiterAccountCanUseTheSameResetFlow() {
         user.setRole("ADMIN");
         userRepository.saveAndFlush(user);
 
         passwordResetService.requestReset(user.getEmail());
-        ArgumentCaptor<MimeMessage> messageCaptor = ArgumentCaptor.forClass(MimeMessage.class);
-        verify(mailSender).send(messageCaptor.capture());
-        String token = extractToken(String.valueOf(messageCaptor.getValue().getContent()));
+        ArgumentCaptor<String> messageCaptor = ArgumentCaptor.forClass(String.class);
+        verify(emailDeliveryService).sendText(
+                eq(user.getEmail()), eq("TalentSync password reset"), messageCaptor.capture());
+        String token = extractToken(messageCaptor.getValue());
 
         passwordResetService.consume(token, "RecruiterPassword123!");
 
@@ -126,11 +123,12 @@ class PasswordResetServiceIntegrationTest {
     }
 
     @Test
-    void expiredCredentialIsRejected() throws Exception {
+    void expiredCredentialIsRejected() {
         passwordResetService.requestReset(user.getEmail());
-        ArgumentCaptor<MimeMessage> messageCaptor = ArgumentCaptor.forClass(MimeMessage.class);
-        verify(mailSender).send(messageCaptor.capture());
-        String token = extractToken(String.valueOf(messageCaptor.getValue().getContent()));
+        ArgumentCaptor<String> messageCaptor = ArgumentCaptor.forClass(String.class);
+        verify(emailDeliveryService).sendText(
+                eq(user.getEmail()), eq("TalentSync password reset"), messageCaptor.capture());
+        String token = extractToken(messageCaptor.getValue());
         var credential = credentialRepository.findAll().stream()
                 .filter(item -> item.getUserId().equals(user.getId()))
                 .findFirst().orElseThrow();
@@ -145,9 +143,10 @@ class PasswordResetServiceIntegrationTest {
     @Test
     void concurrentConsumptionAllowsOnlyOnePasswordChange() throws Exception {
         passwordResetService.requestReset(user.getEmail());
-        ArgumentCaptor<MimeMessage> messageCaptor = ArgumentCaptor.forClass(MimeMessage.class);
-        verify(mailSender).send(messageCaptor.capture());
-        String token = extractToken(String.valueOf(messageCaptor.getValue().getContent()));
+        ArgumentCaptor<String> messageCaptor = ArgumentCaptor.forClass(String.class);
+        verify(emailDeliveryService).sendText(
+                eq(user.getEmail()), eq("TalentSync password reset"), messageCaptor.capture());
+        String token = extractToken(messageCaptor.getValue());
         Callable<Boolean> consume = () -> {
             try {
                 passwordResetService.consume(token, "NewPassword123!");

@@ -2,7 +2,7 @@
 
 This Terraform configuration describes the four Spring services and their Docker build and health-check settings. It is intentionally import-first: do not run `terraform apply` before importing the four existing Railway services and reviewing the plan. `prevent_destroy` guards against accidental service deletion.
 
-The Railway Terraform provider does not manage the existing PostgreSQL plugin here. Database credentials, JWT and job-sync secrets, SMTP credentials, private service URLs, `EUREKA_ENABLED=false`, and CORS origins remain configured in Railway's environment-variable UI. Do not put secret values in Terraform files or state.
+The Railway Terraform provider does not manage the existing PostgreSQL plugin here. Database credentials, JWT and job-sync secrets, Brevo API credentials, private service URLs, `EUREKA_ENABLED=false`, and CORS origins remain configured in Railway's environment-variable UI. Do not put secret values in Terraform files or state.
 
 ## Prerequisites
 

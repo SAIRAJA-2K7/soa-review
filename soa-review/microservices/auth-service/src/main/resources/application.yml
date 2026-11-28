@@ -19,27 +19,14 @@ spring:
     properties:
       hibernate:
         dialect: org.hibernate.dialect.PostgreSQLDialect
-  mail:
-    host: ${MAIL_HOST:smtp.gmail.com}
-    port: ${MAIL_PORT:587}
-    username: ${MAIL_USERNAME:}
-    password: ${MAIL_PASSWORD:}
-    properties:
-      mail:
-        smtp:
-          auth: ${MAIL_SMTP_AUTH:true}
-          starttls:
-            enable: ${MAIL_STARTTLS_ENABLE:true}
-            required: ${MAIL_STARTTLS_REQUIRED:true}
-          ssl:
-            trust: ${MAIL_SMTP_SSL_TRUST:smtp.gmail.com}
-
 jwt:
   secret: ${JWT_SECRET}
   expiration-ms: 86400000
 
-mail:
-  from: ${MAIL_FROM:no-reply@talentsync.local}
+brevo:
+  api-key: ${BREVO_API_KEY:}
+  sender-email: ${BREVO_SENDER_EMAIL:}
+  sender-name: ${BREVO_SENDER_NAME:TalentSync}
 
 # Optional: keep the same config block close to other app settings
 

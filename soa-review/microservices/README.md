@@ -12,7 +12,7 @@ This folder contains the gateway-based microservices that run alongside the exis
 
 ## Run
 
-Use Java 21 and configure the local environment before starting the services. Copy `env.example` to `.env` and set `DB_PASSWORD`, a private `JWT_SECRET` of at least 32 characters, and a separate `JOB_SYNC_SECRET` of at least 32 characters. Set `MAIL_USERNAME` and `MAIL_PASSWORD` if OTP or password-reset email delivery is required. `APP_PASSWORD_RESET_URL` controls the link included in reset email; its default is the local frontend route. The local `.env` file is ignored by Git.
+Use Java 21 and configure the local environment before starting the services. Copy `env.example` to `.env` and set `DB_PASSWORD`, a private `JWT_SECRET` of at least 32 characters, and a separate `JOB_SYNC_SECRET` of at least 32 characters. For OTP and password-reset email, create a free Brevo account, verify a sender address, then set `BREVO_API_KEY` and `BREVO_SENDER_EMAIL`. `APP_PASSWORD_RESET_URL` controls the link included in reset email; its default is the local frontend route. The local `.env` file is ignored by Git.
 
 Start the complete stack from this directory in PowerShell:
 
@@ -32,13 +32,13 @@ mvn clean package
 
 The cloud stack uses five Railway services: PostgreSQL, gateway, auth-service, job-service, and application-service. Eureka remains enabled for local development; set `EUREKA_ENABLED=false` in Railway and route services over Railway's private network. Configure each Java service's Dockerfile path with `RAILWAY_DOCKERFILE_PATH` (`gateway/Dockerfile`, `auth-service/Dockerfile`, `job-service/Dockerfile`, or `application-service/Dockerfile`) and use this folder as its build root. The Eureka Dockerfile is only needed when deploying a separate discovery service.
 
-Set `PORT` to `8080`, `8081`, `8083`, or `8084` for the corresponding service. Set `DB_URL`, `DB_USERNAME`, and `DB_PASSWORD` on all three data services using Railway's PostgreSQL private connection variables. Use the same private `JWT_SECRET` on the gateway and all downstream services, and the same separate `JOB_SYNC_SECRET` on job-service and application-service. Configure private service URLs with `AUTH_SERVICE_URI`, `JOB_SERVICE_URI`, `APPLICATION_SERVICE_URI`, `APPLICATION_SERVICE_URL`, and `AUTH_SERVICE_URL`. Set `CORS_ALLOWED_ORIGINS` on the gateway to the exact Vercel origin. `MAIL_USERNAME` and `MAIL_PASSWORD` are required for live OTP and password-reset email delivery.
+Set `PORT` to `8080`, `8081`, `8083`, or `8084` for the corresponding service. Set `DB_URL`, `DB_USERNAME`, and `DB_PASSWORD` on all three data services using Railway's PostgreSQL private connection variables. Use the same private `JWT_SECRET` on the gateway and all downstream services, and the same separate `JOB_SYNC_SECRET` on job-service and application-service. Configure private service URLs with `AUTH_SERVICE_URI`, `JOB_SERVICE_URI`, `APPLICATION_SERVICE_URI`, `APPLICATION_SERVICE_URL`, and `AUTH_SERVICE_URL`. Set `CORS_ALLOWED_ORIGINS` on the gateway to the exact Vercel origin. On auth-service, set `BREVO_API_KEY`, `BREVO_SENDER_EMAIL` (a sender verified in Brevo), and optionally `BREVO_SENDER_NAME`.
 
 For Vercel, set `VITE_API_URL` to the public Railway gateway URL before building the frontend. The frontend must use the gateway URL rather than `localhost`.
 
 An import-first Terraform definition for the four Railway Java services is in `terraform/railway/`. It is not applied to production. Import the existing services and review the plan before any apply; the PostgreSQL plugin and secret values remain managed in Railway. Vercel is currently deployed, but the GitHub OAuth redirect error must be resolved through Vercel's official Git integration before automatic GitHub deployments can be enabled.
 
-Email verification and password-reset delivery depend on valid Gmail SMTP settings (`MAIL_USERNAME` and a Google App Password in `MAIL_PASSWORD`) configured securely in Railway. Until a controlled live email is received and verified, those flows are not considered production-verified.
+Email verification and password-reset delivery use Brevo's HTTPS API so they work on Railway plans that block outbound SMTP. The Brevo sender must be verified, and its API key must be stored privately in the auth-service environment. Until a controlled live email is received and verified, those flows are not considered production-verified.
 
 ### Optional local demo accounts
 

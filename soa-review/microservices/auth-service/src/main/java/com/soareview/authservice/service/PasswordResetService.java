@@ -4,15 +4,10 @@ import com.soareview.authservice.entity.AppUser;
 import com.soareview.authservice.entity.PasswordResetCredential;
 import com.soareview.authservice.repository.PasswordResetCredentialRepository;
 import com.soareview.authservice.repository.UserRepository;
-import jakarta.mail.MessagingException;
-import jakarta.mail.internet.MimeMessage;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
-import org.springframework.mail.MailException;
-import org.springframework.mail.javamail.JavaMailSender;
-import org.springframework.mail.javamail.MimeMessageHelper;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -40,23 +35,20 @@ public class PasswordResetService {
 
     private final UserRepository userRepository;
     private final PasswordResetCredentialRepository credentialRepository;
-    private final JavaMailSender mailSender;
+    private final EmailDeliveryService emailDeliveryService;
     private final PasswordEncoder passwordEncoder;
-    private final String fromEmail;
     private final String resetPageUrl;
     private final ConcurrentHashMap<String, Instant> recentRequests = new ConcurrentHashMap<>();
 
     public PasswordResetService(UserRepository userRepository,
                                 PasswordResetCredentialRepository credentialRepository,
-                                JavaMailSender mailSender,
+                                EmailDeliveryService emailDeliveryService,
                                 PasswordEncoder passwordEncoder,
-                                @Value("${mail.from:no-reply@talentsync.local}") String fromEmail,
                                 @Value("${app.password-reset-url:http://localhost:5173/reset-password}") String resetPageUrl) {
         this.userRepository = userRepository;
         this.credentialRepository = credentialRepository;
-        this.mailSender = mailSender;
+        this.emailDeliveryService = emailDeliveryService;
         this.passwordEncoder = passwordEncoder;
-        this.fromEmail = fromEmail;
         this.resetPageUrl = resetPageUrl;
     }
 
@@ -81,17 +73,14 @@ public class PasswordResetService {
         credentialRepository.saveAndFlush(new PasswordResetCredential(tokenHash, user.getId(), expiry));
 
         try {
-            MimeMessage message = mailSender.createMimeMessage();
-            MimeMessageHelper helper = new MimeMessageHelper(message, false, StandardCharsets.UTF_8.name());
-            helper.setFrom(fromEmail);
-            helper.setTo(user.getEmail());
-            helper.setSubject("TalentSync password reset");
-            helper.setText("Use this link within 15 minutes to reset your password:\n\n" +
-                    resetPageUrl + "?token=" + rawToken, false);
-            mailSender.send(message);
-        } catch (MailException | MessagingException exception) {
+            emailDeliveryService.sendText(
+                    user.getEmail(),
+                    "TalentSync password reset",
+                    "Use this link within 15 minutes to reset your password:\n\n" +
+                            resetPageUrl + "?token=" + rawToken);
+        } catch (EmailDeliveryException exception) {
             credentialRepository.deleteById(tokenHash);
-            log.warn("Password reset email delivery failed");
+            log.warn("Password reset email delivery failed ({})", exception.getClass().getSimpleName());
         }
         return GENERIC_REQUEST_MESSAGE;
     }
