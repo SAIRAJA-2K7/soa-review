@@ -7,6 +7,7 @@ import jakarta.servlet.ServletException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.mock.mockito.MockBean;
@@ -40,10 +41,11 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @AutoConfigureMockMvc
 class JobAuditIntegrationTest {
 
-    private static final String JWT_SECRET = "test-jwt-secret-key-for-service-tests-2026";
-
     @Autowired
     private MockMvc mockMvc;
+
+    @Value("${jwt.secret}")
+    private String jwtSecret;
 
     @SpyBean
     private AuditEventRepository auditRepository;
@@ -158,7 +160,7 @@ class JobAuditIntegrationTest {
                 .claim("actorId", actorId)
                 .issuedAt(Date.from(now))
                 .expiration(Date.from(now.plusSeconds(600)))
-                .signWith(Keys.hmacShaKeyFor(JWT_SECRET.getBytes(StandardCharsets.UTF_8)))
+                .signWith(Keys.hmacShaKeyFor(jwtSecret.getBytes(StandardCharsets.UTF_8)))
                 .compact();
         return "Bearer " + token;
     }

@@ -6,6 +6,7 @@ import io.jsonwebtoken.security.Keys;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.http.HttpEntity;
@@ -34,10 +35,11 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @SpringBootTest
 class ApplicationAuditIntegrationTest {
 
-    private static final String JWT_SECRET = "test-jwt-secret-key-for-service-tests-2026";
-
     @Autowired
     private WebApplicationContext webApplicationContext;
+
+    @Value("${jwt.secret}")
+    private String jwtSecret;
 
     @Autowired
     private ServiceJwtFilter serviceJwtFilter;
@@ -134,7 +136,7 @@ class ApplicationAuditIntegrationTest {
                 .claim("actorId", actorId)
                 .issuedAt(Date.from(now))
                 .expiration(Date.from(now.plusSeconds(600)))
-                .signWith(Keys.hmacShaKeyFor(JWT_SECRET.getBytes(StandardCharsets.UTF_8)))
+                .signWith(Keys.hmacShaKeyFor(jwtSecret.getBytes(StandardCharsets.UTF_8)))
                 .compact();
     }
 }
