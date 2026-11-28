@@ -1,2 +1,4 @@
 # Ignore Maven build output
 **/target/
+.vercel/
+**/.env*.local

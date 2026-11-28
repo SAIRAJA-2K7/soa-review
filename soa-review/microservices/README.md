@@ -36,6 +36,10 @@ Set `PORT` to `8080`, `8081`, `8083`, or `8084` for the corresponding service. S
 
 For Vercel, set `VITE_API_URL` to the public Railway gateway URL before building the frontend. The frontend must use the gateway URL rather than `localhost`.
 
+An import-first Terraform definition for the four Railway Java services is in `terraform/railway/`. It is not applied to production. Import the existing services and review the plan before any apply; the PostgreSQL plugin and secret values remain managed in Railway. Vercel is currently deployed, but the GitHub OAuth redirect error must be resolved through Vercel's official Git integration before automatic GitHub deployments can be enabled.
+
+Email verification and password-reset delivery depend on valid Gmail SMTP settings (`MAIL_USERNAME` and a Google App Password in `MAIL_PASSWORD`) configured securely in Railway. Until a controlled live email is received and verified, those flows are not considered production-verified.
+
 ### Optional local demo accounts
 
 Demo accounts are disabled by default. To create local candidate or recruiter demo accounts, use a disposable development database and set these values in the ignored `microservices/.env` file:
@@ -65,6 +69,6 @@ Public job reads are `GET /api/jobs` and `GET /api/jobs/{id}`. Other job routes 
 - Service-owned audit tables record selected authenticated CRUD/list operations. Filter-level denials and auth login, OTP, and password-reset endpoints are not currently audited; representative H2 tests do not establish complete coverage or live PostgreSQL audit reliability.
 - Password-reset tokens are stored as hashes and are single-use with a 15-minute expiry. Email delivery and browser reset flows have not been live-verified; per-email throttling is process-local, and existing JWTs are not revoked after password changes.
 - Gateway and downstream JWT validation/role checks protect API routes. Keep downstream service ports private in deployments; direct-port network isolation is not configured by this local launcher.
-- Two-instance load balancing, performance, production secret rotation, and database migration rollback have not been verified.
+- Two-instance load balancing, performance, PostgreSQL credential rotation, and database migration rollback have not been verified.
 
 The existing frontend remains alongside these microservices; this launcher starts only the microservices.

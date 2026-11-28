@@ -143,3 +143,12 @@ This update supersedes the earlier approval-flow findings above:
 - Updated Java 21 verification: `mvn -f soa-review/microservices/pom.xml test -q` passed: **59 tests across 19 suites, 0 failures, 0 errors, 3 skipped**. The skips are opt-in PostgreSQL tests; executed service persistence tests use H2.
 - The existing frontend production build passed after final frontend cleanup. `git diff --check` and PowerShell launcher syntax validation passed. No launcher code was changed.
 - Recruiter signup remains email-verified by design; removing admin approval does not remove OTP verification. No `.env` values were read, printed, or changed.
+
+## Current Production and Evidence Follow-up
+
+- The auth security chain permits the `/error` route so controller validation failures are not disguised as 403 responses. A regression test asserts an empty registration body returns 400.
+- The production landing page now presents verified stack facts and implemented workflows instead of unsupported customer metrics, testimonials, job-board reach, automation outcomes, or security certifications. The dashboard mock is labeled illustrative.
+- A production Vercel deployment was completed manually because GitHub auto-deploy integration is not connected. Read-only browser checks loaded the home page, registration page, and job list (3 positions at check time); HTTP GET checks returned 200 for the frontend, registration route, gateway auth health, and public job listing.
+- The shared JWT signing key was rotated across gateway, auth, job, and application services; all four redeployments reported success and Railway reports all services online. Post-rotation probes returned 200 for auth health and public jobs, 400 for empty registration, and 401 for an unauthenticated profile request. Existing JWT sessions were invalidated.
+- The Railway Terraform definition was initialized and validated with provider `terraform-community-providers/railway` v0.6.3. It is import-first, was not applied, and does not manage the PostgreSQL plugin or secret variables.
+- PostgreSQL credential rotation is still outstanding. The live GitHub OAuth `redirect_uri` error is a Vercel/GitHub integration configuration issue. OTP/password-reset delivery still requires valid Gmail SMTP settings in Railway and has not been live-verified. No production signup, email, password reset, or mutating browser workflow was attempted.

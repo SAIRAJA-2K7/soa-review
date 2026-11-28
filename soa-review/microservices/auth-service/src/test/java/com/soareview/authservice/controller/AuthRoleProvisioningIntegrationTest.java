@@ -52,6 +52,14 @@ class AuthRoleProvisioningIntegrationTest {
     private ObjectMapper objectMapper;
 
     @Test
+    void registrationValidationErrorsAreNotMaskedBySecurity() throws Exception {
+        mockMvc.perform(post("/api/auth/register")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsBytes(Map.of())))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
     void candidateRegistrationCannotChoosePrivilegedRole() throws Exception {
         String email = newEmail();
 
