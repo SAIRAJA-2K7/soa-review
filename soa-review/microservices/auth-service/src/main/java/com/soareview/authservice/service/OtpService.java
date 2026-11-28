@@ -55,7 +55,12 @@ public class OtpService {
             mailSender.send(message);
             log.info("OTP email sent");
         } catch (MailException | MessagingException ex) {
-            log.warn("OTP email delivery failed");
+            Throwable cause = ex;
+            while (cause.getCause() != null && cause.getCause() != cause) {
+                cause = cause.getCause();
+            }
+            log.warn("OTP email delivery failed ({}; root cause {})",
+                    ex.getClass().getSimpleName(), cause.getClass().getSimpleName());
             throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,
                     "OTP delivery is unavailable", ex);
         }
