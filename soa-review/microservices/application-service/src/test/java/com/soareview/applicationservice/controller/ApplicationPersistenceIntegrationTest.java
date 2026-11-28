@@ -46,7 +46,7 @@ class ApplicationPersistenceIntegrationTest {
         private RestTemplate restTemplate;
 
         private void stubCandidateProfile(String email, long id, String name) {
-                when(restTemplate.exchange(eq("http://AUTH-SERVICE/api/user/profile"), eq(HttpMethod.GET),
+                when(restTemplate.exchange(eq("http://localhost:8081/api/user/profile"), eq(HttpMethod.GET),
                                 any(HttpEntity.class), eq(Map.class))).thenReturn(ResponseEntity.ok(Map.of(
                                 "id", id,
                                 "name", name,

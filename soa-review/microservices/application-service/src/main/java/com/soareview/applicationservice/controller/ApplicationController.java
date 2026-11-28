@@ -43,7 +43,7 @@ public class ApplicationController {
 
     public ApplicationController(ApplicationDocumentStore documentStore,
                                  RestTemplate restTemplate,
-                                 @Value("${auth-service.url:http://AUTH-SERVICE}") String authServiceUrl,
+                                 @Value("${auth-service.url:http://localhost:8081}") String authServiceUrl,
                                  @Value("${job-sync.secret}") String jobSyncSecret) {
         this.documentStore = documentStore;
         this.restTemplate = restTemplate;

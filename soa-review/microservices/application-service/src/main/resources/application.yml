@@ -14,7 +14,7 @@ spring:
       ddl-auto: update
 
 auth-service:
-  url: ${AUTH_SERVICE_URL:http://AUTH-SERVICE}
+  url: ${AUTH_SERVICE_URL:http://localhost:8081}
 
 jwt:
   secret: ${JWT_SECRET}

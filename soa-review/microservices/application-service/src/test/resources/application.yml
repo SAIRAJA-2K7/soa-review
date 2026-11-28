@@ -12,6 +12,9 @@ eureka:
   client:
     enabled: false
 
+auth-service:
+  url: http://localhost:8081
+
 jwt:
   secret: test-jwt-secret-key-for-service-tests-2026
 

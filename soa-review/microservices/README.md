@@ -61,7 +61,7 @@ Before using direct recruiter registration with an existing PostgreSQL database,
 - http://localhost:8080/api/jobs
 - http://localhost:8080/api/applications
 
-Public job reads are `GET /api/jobs` and `GET /api/jobs/{id}`. Other job routes and protected APIs require `Authorization: Bearer <JWT>` from a user whose email is verified; tokens issued before OTP verification are rejected for protected requests. Internal job synchronization also requires the separate `JOB_SYNC_SECRET`; it is not routed through the public gateway. Use gateway URLs for browser/Postman requests; downstream ports are for local service-to-service traffic. Routes and service clients use Eureka service IDs by default; set `APPLICATION_SERVICE_URI` or `APPLICATION_SERVICE_URL` only for local overrides.
+Public job reads are `GET /api/jobs` and `GET /api/jobs/{id}`. Other job routes and protected APIs require `Authorization: Bearer <JWT>` from a user whose email is verified; tokens issued before OTP verification are rejected for protected requests. Internal job synchronization also requires the separate `JOB_SYNC_SECRET`; it is not routed through the public gateway. Use gateway URLs for browser/Postman requests; downstream ports are for local service-to-service traffic. Gateway routes use Eureka service IDs by default. The job-service and application-service HTTP clients use direct URLs: set `APPLICATION_SERVICE_URL` and `AUTH_SERVICE_URL` to Railway private hostnames with their service ports (for example, `http://application-service.railway.internal:8084`); their local defaults are localhost.
 
 ## Current Limitations
 
