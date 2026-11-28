@@ -4,6 +4,7 @@ import com.soareview.applicationservice.persistence.ApplicationDocumentStore;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.BeforeEach;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -32,6 +33,9 @@ import static org.mockito.Mockito.when;
 @SpringBootTest
 class ApplicationPersistenceIntegrationTest {
 
+    @Value("${job-sync.secret}")
+    private String jobSyncSecret;
+
     @Autowired
     private ApplicationController applicationController;
 
@@ -54,16 +58,17 @@ class ApplicationPersistenceIntegrationTest {
 
     @Test
     void persistsApplicationsAndScopesCandidateReadsByEmail() {
-                stubCandidateProfile("new-candidate@example.com", 900L, "New Candidate");
+        String candidateEmail = "new-candidate-" + UUID.randomUUID() + "@example.com";
+        stubCandidateProfile(candidateEmail, 900L, "New Candidate");
         Map<String, Object> application = applicationController.createApplication(Map.of(
-                "candidateEmail", "new-candidate@example.com",
+                "candidateEmail", candidateEmail,
                 "jobId", 1,
-                                "jobTitle", "Forged Title"), "new-candidate@example.com", "Bearer test-token");
+                "jobTitle", "Forged Title"), candidateEmail, "Bearer test-token");
 
         Long id = ((Number) application.get("id")).longValue();
         assertThat(documentStore.find("applications", String.valueOf(id)))
-                .containsEntry("candidateEmail", "new-candidate@example.com");
-        assertThat(applicationController.getApplications("new-candidate@example.com"))
+                .containsEntry("candidateEmail", candidateEmail);
+        assertThat(applicationController.getApplications(candidateEmail))
                 .anySatisfy(record -> assertThat(((Number) record.get("id")).longValue()).isEqualTo(id));
         assertThat(applicationController.getApplications("someone-else@example.com"))
                 .noneMatch(record -> id.equals(record.get("id")));
@@ -71,7 +76,7 @@ class ApplicationPersistenceIntegrationTest {
 
     @Test
     void withdrawalRemovesApplicationAndReleasesDuplicateReservation() {
-        String candidateEmail = "withdraw-candidate@example.com";
+        String candidateEmail = "withdraw-candidate-" + UUID.randomUUID() + "@example.com";
         stubCandidateProfile(candidateEmail, 901L, "Withdraw Candidate");
         Map<String, Object> request = Map.of("candidateEmail", candidateEmail, "jobId", 1);
         Map<String, Object> created = applicationController.createApplication(
@@ -89,7 +94,8 @@ class ApplicationPersistenceIntegrationTest {
 
     @Test
     void rejectsDuplicateApplicationsAndIgnoresForgedCandidateFields() {
-        stubCandidateProfile("duplicate@example.com", 42L, "Canonical Candidate");
+        String candidateEmail = "duplicate-" + UUID.randomUUID() + "@example.com";
+        stubCandidateProfile(candidateEmail, 42L, "Canonical Candidate");
         Map<String, Object> request = Map.of(
                 "candidateEmail", "forged@example.com",
                 "candidateId", 999L,
@@ -97,20 +103,20 @@ class ApplicationPersistenceIntegrationTest {
                 "jobId", 1,
                 "jobTitle", "Example Role");
         Map<String, Object> created = applicationController.createApplication(
-                request, "duplicate@example.com", "Bearer test-token");
+                request, candidateEmail, "Bearer test-token");
         assertThat(created)
-                .containsEntry("candidateEmail", "duplicate@example.com")
+                .containsEntry("candidateEmail", candidateEmail)
                 .containsEntry("candidateId", 42L)
                 .containsEntry("candidateName", "Canonical Candidate");
 
         assertThatThrownBy(() -> applicationController.createApplication(
-                request, "duplicate@example.com", "Bearer test-token"))
+                request, candidateEmail, "Bearer test-token"))
                 .isInstanceOf(ResponseStatusException.class)
                 .extracting(exception -> ((ResponseStatusException) exception).getStatusCode())
                 .isEqualTo(HttpStatus.CONFLICT);
         stubCandidateProfile("other@example.com", 43L, "Other Candidate");
         assertThatThrownBy(() -> applicationController.createApplication(
-                request, "duplicate@example.com", "Bearer different-token"))
+                request, candidateEmail, "Bearer different-token"))
                 .isInstanceOf(ResponseStatusException.class)
                 .extracting(exception -> ((ResponseStatusException) exception).getStatusCode())
                 .isEqualTo(HttpStatus.UNAUTHORIZED);
@@ -155,7 +161,7 @@ class ApplicationPersistenceIntegrationTest {
                                 .isEqualTo(HttpStatus.FORBIDDEN);
 
                 Map<String, Object> synced = applicationController.syncRecruiterJob(88L,
-                                Map.of("title", "Synced role"), "recruiter@example.com", "test-job-sync-secret-for-service-tests-2026");
+                                Map.of("title", "Synced role"), "recruiter@example.com", jobSyncSecret);
                 assertThat(synced).containsEntry("id", 88L).containsEntry("recruiterEmail", "recruiter@example.com");
         }
 
