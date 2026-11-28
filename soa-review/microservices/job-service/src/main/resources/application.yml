@@ -14,7 +14,7 @@ spring:
       ddl-auto: update
 
 application-service:
-  url: ${APPLICATION_SERVICE_URL:http://APPLICATION-SERVICE}
+  url: ${APPLICATION_SERVICE_URL:http://localhost:8084}
 
 jwt:
   secret: ${JWT_SECRET}
